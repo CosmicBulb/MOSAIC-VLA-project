@@ -256,7 +256,7 @@
       const pLow = series[0].pts[0], pHigh = series[0].pts[series[0].pts.length - 1];
       out += `<line x1="${xMap(pLow[0])}" y1="${yMap(pHigh[1])}" x2="${xMap(pLow[0])}" y2="${yMap(pLow[1]) - 5}" stroke="${C.fail}" stroke-width="1.2" stroke-dasharray="3,2"/>`;
       const dropTxt = dmodel === "pi05" ? "−46.0 pp (all 256 kept)" : "−51.5 pp (all 256 kept)";
-      out += `<text x="${xMap(pLow[0]) + 6}" y="${(yMap(pHigh[1]) + yMap(pLow[1])) / 2}" font-size="9.2" font-weight="560" fill="${C.fail}">${dropTxt}</text>`;
+      out += `<text x="${xMap(pLow[0]) + 6}" y="${yMap(pHigh[1]) + 8}" font-size="9.2" font-weight="560" fill="${C.fail}">${dropTxt}</text>`;
 
       for (const s of series) {
         out += `<polyline fill="none" stroke="${s.col}" stroke-width="2" stroke-dasharray="${s.dash}" points="${poly(s.pts)}"/>`;
@@ -845,7 +845,7 @@
         title: "Comparison Against Public VLA Token Pruners (OpenVLA-OFT, 200 Shared Conditions)",
         sub: "Fixed per-query total visual token budgets (64 = B=32/cam; 128 = B=64/cam) · Native 512 tokens: 98.0% at 85.99 ms",
         html: `
-          <table class="data-table">
+          <table class="data-table pruner-table">
             <thead>
               <tr><th>Compressor</th><th>Venue</th><th>SR @ 64 tok</th><th>Latency (64)</th><th>Speedup</th><th>SR @ 128 tok</th><th>Latency (128)</th><th>Speedup</th><th>TFLOPs (128)</th></tr>
             </thead>

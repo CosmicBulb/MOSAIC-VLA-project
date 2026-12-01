@@ -1741,8 +1741,12 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
+.pruner-table {
+  --table-cell-padding-inline: 8px;
+}
+
 .data-table thead th {
-  padding: 10px 12px;
+  padding: 10px var(--table-cell-padding-inline, 12px);
   text-align: right;
   font-size: 0.69rem;
   font-weight: 560;
@@ -1761,7 +1765,7 @@ code {
 
 .data-table tbody th,
 .data-table tbody td {
-  padding: 9px 12px;
+  padding: 9px var(--table-cell-padding-inline, 12px);
   border-bottom: 1px solid #efede6;
   text-align: right;
   color: var(--ink-body);
