@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Evaluation Outcomes &amp; Pairing Guide · MOSAIC-VLA</title>
+  <link rel="preload" href="fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/stix-two-text-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%224%22%20fill%3D%22%23faf9f6%22%2F%3E%3Cpath%20fill%3D%22%2323649a%22%20d%3D%22M3%203h12v26H3z%22%2F%3E%3Cpath%20fill%3D%22%23ad5029%22%20d%3D%22M17%203h12v12H17z%22%2F%3E%3Cpath%20fill%3D%22%236f7c8c%22%20d%3D%22M17%2017h12v12H17z%22%2F%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="links.js"></script>
+</head>
+<body>
+<header class="mast">
+  <div class="mast-inner shell">
+    <div class="logos">
+      <a href="index.html" style="font-size:0.86rem;font-weight:500;color:var(--ink)">← Back to MOSAIC-VLA Project Page</a>
+    </div>
+    <nav class="mast-nav">
+      <a href="https://github.com/CosmicBulb/mosaic-vla" data-publication="github">GitHub (code pending)</a>
+      <a href="https://huggingface.co/datasets/CosmicBulb/MOSAIC-VLA-evaluation" data-publication="huggingface">Hugging Face (data pending)</a>
+      <a class="nav-cta" href="downloads/MOSAIC-VLA.pdf">Paper PDF</a>
+    </nav>
+  </div>
+</header>
+
+<main class="shell" style="padding-block:48px 80px;max-width:900px">
+  <div class="sec-kicker">MOSAIC-VLA · Evaluation Data</div>
+  <h1 class="hero-title" style="font-size:clamp(1.85rem,3vw,2.5rem);margin-top:10px">Evaluation Outcomes &amp; Replay Guide</h1>
+  <p class="prose" style="margin-top:14px">
+    The full evaluation dataset for <a href="https://arxiv.org/abs/2611.40787" data-publication="arxiv"><em>MOSAIC-VLA: Merged Visual Tokens Need Their Weight Back</em></a> will be released through
+    <a href="https://huggingface.co/datasets/CosmicBulb/MOSAIC-VLA-evaluation" data-publication="huggingface" style="color:var(--c-bias);text-decoration:underline;text-underline-offset:3px"><code>CosmicBulb/MOSAIC-VLA-evaluation</code></a>.
+    The planned release contains closed-loop episode outcomes, paired physical robot trial records, cross-modal readout ablations, and request-replay latency logs.
+  </p>
+
+  <div class="fig-card" style="margin-top:28px">
+    <div class="fig-header">
+      <div>
+        <h3>Dataset Configurations (7 CSV Tables)</h3>
+        <div class="fig-sub">After release, load a configuration using <code>datasets.load_dataset("CosmicBulb/MOSAIC-VLA-evaluation", config_name)</code> or open its CSV file directly.</div>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr><th>Configuration</th><th>File</th><th>Rows</th><th>Experimental Scope</th></tr>
+        </thead>
+        <tbody>
+          <tr><th><code>libero</code></th><td><code>data/libero.csv</code></td><td>72,000</td><td>Primary LIBERO suites (Spatial, Object, Goal, Long), seed-13 replication &amp; external pruner panels</td></tr>
+          <tr><th><code>libero_plus</code></th><td><code>data/libero_plus.csv</code></td><td>16,800</td><td>π₀.₅ across 7 perturbation categories × 3 token budgets (1,120 shared conditions / arm)</td></tr>
+          <tr><th><code>robot</code></th><td><code>data/robot.csv</code></td><td>400</td><td>50 paired blocks × 4 arms × 2 physical tasks on Galaxea R1 Lite</td></tr>
+          <tr><th><code>readout_routes</code></th><td><code>data/readout_routes.csv</code></td><td>800</td><td>Prefix vs. action-expert readout count bias ablation in π₀.₅ (B = 16)</td></tr>
+          <tr><th><code>readout_placement</code></th><td><code>data/readout_placement.csv</code></td><td>800</td><td>Vision-encoder ToMe bias vs. cross-modal readout bias ablation in π₀.₅ (B = 16)</td></tr>
+          <tr><th><code>request_timing</code></th><td><code>data/request_timing.csv</code></td><td>31</td><td>Controlled GPU request-replay latency summaries &amp; dense-equivalent TFLOPs</td></tr>
+          <tr><th><code>oft_replay_requests</code></th><td><code>data/oft_replay_requests.csv</code></td><td>16,830</td><td>Individual OpenVLA-OFT request durations from the primary timing session</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="takeaways" style="margin-top:32px">
+    <div class="takeaways-label">Pairing &amp; Verification Protocol</div>
+    <ul>
+      <li><strong>LIBERO paired episodes:</strong> Match rows on <code>(policy, panel, execution_seed, suite, task_id, initial_state_id)</code> for paired McNemar tests and cluster bootstrap confidence intervals.</li>
+      <li><strong>LIBERO-Plus perturbations:</strong> Match rows on <code>(comparison_budget, condition_id)</code> across all five configurations.</li>
+      <li><strong>Physical R1 Lite trials:</strong> Match all four arms within <code>(task, paired_block)</code> across blocks 1–50 to reproduce exact discordant pair counts.</li>
+      <li><strong>Standalone verification:</strong> After release, run <code>python verify.py</code> inside a clone of the dataset repository to check coverage, reproduce the paper’s principal success counts, and verify primary replay means.</li>
+    </ul>
+  </div>
+</main>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    if (typeof publication === "undefined") return;
+    document.querySelectorAll("[data-publication]").forEach((el) => {
+      const url = publication[el.dataset.publication];
+      if (url && /^https:/i.test(url)) el.href = url;
+    });
+  });
+</script>
+</body>
+</html>

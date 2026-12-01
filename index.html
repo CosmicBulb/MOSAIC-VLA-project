@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MOSAIC-VLA: Merged Visual Tokens Need Their Weight Back</title>
+  <meta name="description" content="Training-free visual token compression for frozen VLA policies via cross-modal readout count correction (+log|G|) and variance-reducing spatial partitioning. Evaluated across 88,800 LIBERO/LIBERO-Plus episodes and 400 paired physical robot trials.">
+  <meta name="theme-color" content="#faf9f6">
+  <link rel="preload" href="fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/stix-two-text-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%224%22%20fill%3D%22%23faf9f6%22%2F%3E%3Cpath%20fill%3D%22%2323649a%22%20d%3D%22M3%203h12v26H3z%22%2F%3E%3Cpath%20fill%3D%22%23ad5029%22%20d%3D%22M17%203h12v12H17z%22%2F%3E%3Cpath%20fill%3D%22%236f7c8c%22%20d%3D%22M17%2017h12v12H17z%22%2F%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="wrist-partition.js"></script>
+  <script defer src="observations.js"></script>
+  <script defer src="data-v2.js"></script>
+  <script defer src="links.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="mast">
+  <div class="mast-inner shell">
+    <div class="logos" aria-label="Affiliated organizations">
+      <a href="https://www.insightos.cn/" title="Jushi Intelligence"><img src="media/company.jpg" alt="Jushi Intelligence"></a>
+      <a href="https://en.hit.edu.cn/" title="Harbin Institute of Technology"><img src="media/hit.png" alt="Harbin Institute of Technology"></a>
+      <a href="https://www.suda.edu.cn/" title="Soochow University"><img src="media/soochow.png" alt="Soochow University"></a>
+      <a href="https://www.xmu.edu.cn/" title="Xiamen University"><img src="media/xiamen.png" alt="Xiamen University"></a>
+    </div>
+    <nav class="mast-nav" aria-label="Primary sections">
+      <a href="#tldr">Overview</a>
+      <a href="#dilution">Readout Law</a>
+      <a href="#method">Method</a>
+      <a href="#robot">Robot Arena</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#resources">Code &amp; BibTeX</a>
+      <a class="nav-cta" href="downloads/MOSAIC-VLA.pdf">Paper PDF</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ======================== ARCHITECTURAL HERO ======================== -->
+  <section class="hero">
+    <div class="shell">
+      <div class="story-kicker">
+        <span>Research Monograph · Vision–Language–Action Policies</span>
+        <span>88,800 Closed-Loop Benchmark Episodes · 400 Paired Robot Trials</span>
+      </div>
+
+      <header class="hero-header">
+        <h1 class="hero-title">MOSAIC-VLA: <span class="serif-accent">Merged Visual Tokens</span> Need Their Weight Back</h1>
+        <p class="hero-lead">
+          Merging camera patches accelerates frozen vision–language–action policies, yet collapsing <span class="math-inline">s<sub>G</sub></span> patches into a single key silently starves visual attention against unchanged language and action keys. Restoring the parameter-free <span class="math-inline">+log |G|</span> count logit across every cross-modal readout path—paired with a variance-reducing spatial tree—recovers uncompressed closed-loop control with 75% fewer visual tokens.
+        </p>
+
+        <div class="byline">
+          <p class="authors">
+            <span>Jinghao Zhou<sup>1</sup></span>,
+            <span>Qichen Tan<sup>2,†</sup></span>,
+            <span>Xiaojie Zhang<sup>1</sup></span>,
+            <span>Ziyi Liu<sup>2</sup></span>,
+            <span>Jiajie Xu<sup>2</sup></span>,
+            <span>He Huang<sup>2</sup></span>,
+            <span>Xing Gao<sup>3</sup></span>,
+            <span>Min Zhang<sup>1</sup></span>,
+            <span>Zhijun Li<sup>1,†</sup></span>
+          </p>
+          <p class="affiliations">
+            <span><sup>1</sup>Harbin Institute of Technology</span>
+            <span><sup>2</sup>Soochow University</span>
+            <span><sup>3</sup>Xiamen University</span>
+          </p>
+          <p class="correspondence">
+            First author: <a href="mailto:24B903082@stu.hit.edu.cn">24B903082@stu.hit.edu.cn</a> ·
+            <sup>†</sup>Corresponding: <a href="mailto:qctan@suda.edu.cn">qctan@suda.edu.cn</a>, <a href="mailto:lizhijun_os@hit.edu.cn">lizhijun_os@hit.edu.cn</a>
+          </p>
+        </div>
+
+        <div class="hero-actions">
+          <a class="rlink primary" href="downloads/MOSAIC-VLA.pdf">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+            <span>Read Paper (PDF)</span>
+          </a>
+          <a class="rlink" href="https://arxiv.org/abs/2611.40787" data-publication="arxiv">arXiv:2611.40787</a>
+          <a class="rlink" href="https://github.com/CosmicBulb/mosaic-vla" data-publication="github">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.38-3.88-1.38-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.7 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+            <span>Code · GitHub (release pending)</span>
+          </a>
+          <a class="rlink" href="https://huggingface.co/datasets/CosmicBulb/MOSAIC-VLA-evaluation" data-publication="huggingface">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+            <span>Data · Hugging Face (release pending)</span>
+          </a>
+          <a class="rlink" id="hero-watch-btn" href="#hero-stage">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <span>Watch Film (2:06)</span>
+          </a>
+          <a class="rlink" href="#bibtex-card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 21c3 0 7-1 7-8V5H4v6h3c0 4-2 6-4 6v4zm11 0c3 0 7-1 7-8V5h-6v6h3c0 4-2 6-4 6v4z"/></svg>
+            <span>BibTeX</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Architectural 4-Column Finding Strip -->
+      <div class="finding-strip" aria-label="Headline experimental findings">
+        <div class="finding-item">
+          <div class="finding-num">75%<small>fewer</small></div>
+          <div class="finding-label">Visual tokens per view</div>
+          <div class="finding-sub">256 → 64 keys · zero retraining or weight edits</div>
+        </div>
+        <div class="finding-item">
+          <div class="finding-num">1.7–1.8×</div>
+          <div class="finding-label">Faster policy requests</div>
+          <div class="finding-sub">1.69× (π₀.₅) &amp; 1.79–1.83× (OFT) · −39.0% / −45.6% ep. model time</div>
+        </div>
+        <div class="finding-item">
+          <div class="finding-num">≤ 0.80<small>pp</small></div>
+          <div class="finding-label">Gap to uncompressed Native</div>
+          <div class="finding-sub">Tree+L: 96.80% (π₀.₅) &amp; 96.45% (OFT) · Unif+L: 96.50% &amp; 96.65% (2,000 ep./row)</div>
+        </div>
+        <div class="finding-item">
+          <div class="finding-num tone-tree">85 / 100</div>
+          <div class="finding-label">Physical R1 Lite successes</div>
+          <div class="finding-sub">Tree+L vs. 1/100 Uniform, 30/100 Unif+L, 81/100 Native</div>
+        </div>
+      </div>
+
+      <!-- 3-Tab Gallery Showcase -->
+      <div class="hero-stage" id="hero-stage">
+        <div class="stage-bar">
+          <div class="stage-title">
+            <span class="stage-dot" aria-hidden="true"></span>
+            <span>Interactive Showcase · Galaxea R1 Lite &amp; Frozen π₀.₅ / OpenVLA-OFT</span>
+          </div>
+          <div class="seg-tabs" role="tablist" aria-label="Hero showcase views">
+            <button id="tab-film" type="button" role="tab" aria-selected="true" aria-controls="panel-film">Narrated Film (2:06)</button>
+            <button id="tab-teaser" type="button" role="tab" aria-selected="false" aria-controls="panel-teaser" tabindex="-1">4-Arm Progression (Fig. 1)</button>
+            <button id="tab-wrist" type="button" role="tab" aria-selected="false" aria-controls="panel-wrist" tabindex="-1">Interactive Wrist Wipe</button>
+          </div>
+        </div>
+
+        <!-- Panel 1: Research Film -->
+        <div id="panel-film" class="film-panel-body" role="tabpanel" aria-labelledby="tab-film">
+          <div class="film-frame is-cover" id="hero-film-frame">
+            <video id="overview-player" controls playsinline preload="metadata" width="1920" height="1080" poster="media/film-cover.webp" aria-label="MOSAIC-VLA narrated research film">
+              <source src="media/research-film.mp4" type="video/mp4">
+              <track kind="captions" src="media/captions.vtt" srclang="en" label="English">
+            </video>
+            <button class="poster-play" id="poster-play-btn" type="button" aria-label="Play the 2 minute 6 second MOSAIC-VLA research film">
+              <picture>
+                <source media="(max-width: 680px)" srcset="media/film-cover-close.webp">
+                <img src="media/film-cover.webp" width="1920" height="480" alt="Front camera, wrist camera, and adaptive 64-region partition of the same Rubik's cube grasp">
+              </picture>
+              <span class="plate-labels" aria-hidden="true">
+                <span>Front camera (640×480)</span>
+                <span>Wrist camera (same request)</span>
+                <span>Recorded 64-region Tree RGB means</span>
+              </span>
+              <span class="cover-control">
+                <span class="play-disc"><i class="play-tri" aria-hidden="true"></i></span>
+                <b>Play narrated research film</b>
+                <span class="runtime">2:06 · EN captions</span>
+              </span>
+            </button>
+          </div>
+          <div class="stage-caption">
+            <span>Front and wrist views from the same R1 Lite grasp. Film covers readout dilution, exact mass law, paired robot blocks, and LIBERO-Long rollouts.</span>
+            <a href="media/research-film.mp4" download="MOSAIC-VLA_arxiv_video.mp4">Download 1080p MP4</a>
+          </div>
+        </div>
+
+        <!-- Panel 2: Live 4-Arm Progression (Paper Figure 1) -->
+        <div id="panel-teaser" role="tabpanel" aria-labelledby="tab-teaser" hidden>
+          <div class="teaser-grid">
+            <div class="teaser-col" data-arm="native">
+              <div class="tcol-head"><strong>(a) Native</strong><span>Uncompressed</span></div>
+              <div class="tcol-meta"><span>256 tok / view</span><span>80.3 ms (Cube)</span></div>
+              <div class="teaser-canvas-wrap"><canvas id="tcan-native" width="320" height="240" aria-label="Native 256-patch wrist view"></canvas></div>
+              <div class="tcol-share">
+                <div class="tcol-share-top"><b>15.8%</b><span>2-task mean (1.00×)</span></div>
+                <div class="share-meter"><i style="width:79%"></i><span class="native-tick" style="left:79%"></span></div>
+              </div>
+              <div class="tcol-trials">
+                <span class="trial-chip ok"><span>Cube</span><b>45/50</b></span>
+                <span class="trial-chip ok"><span>Block</span><b>36/50</b></span>
+              </div>
+            </div>
+
+            <div class="teaser-col" data-arm="uniform">
+              <div class="tcol-head"><strong>(b) Uniform</strong><span>2×2 pool, no bias</span></div>
+              <div class="tcol-meta"><span>64 tok / view</span><span>59.5 ms (Cube)</span></div>
+              <div class="teaser-canvas-wrap"><canvas id="tcan-uniform" width="320" height="240" aria-label="Uniform 64-region pooled wrist view dimmed by readout share"></canvas></div>
+              <div class="tcol-share">
+                <div class="tcol-share-top"><b>6.0%</b><span>2-task mean (0.38×)</span></div>
+                <div class="share-meter"><i style="width:30%"></i><span class="native-tick" style="left:79%"></span></div>
+              </div>
+              <div class="tcol-trials">
+                <span class="trial-chip fail"><span>Cube</span><b>1/50</b></span>
+                <span class="trial-chip fail"><span>Block</span><b>0/50</b></span>
+              </div>
+            </div>
+
+            <div class="teaser-col" data-arm="bias">
+              <div class="tcol-head"><strong>(c) + Count bias</strong><span>Identical 2×2 tokens</span></div>
+              <div class="tcol-meta"><span>64 tok + log 4</span><span>58.5 ms (Cube)</span></div>
+              <div class="teaser-canvas-wrap"><canvas id="tcan-bias" width="320" height="240" aria-label="Uniform 64-region wrist view with restored readout share"></canvas></div>
+              <div class="tcol-share">
+                <div class="tcol-share-top"><b style="color:var(--c-bias)">13.7%</b><span>2-task mean (0.87×)</span></div>
+                <div class="share-meter"><i style="width:68.5%"></i><span class="native-tick" style="left:79%"></span></div>
+              </div>
+              <div class="tcol-trials">
+                <span class="trial-chip ok"><span>Cube</span><b>30/50</b></span>
+                <span class="trial-chip fail"><span>Block</span><b>0/50</b></span>
+              </div>
+            </div>
+
+            <div class="teaser-col" data-arm="tree">
+              <div class="tcol-head"><strong>(d) + Adaptive tree</strong><span>MOSAIC-VLA</span></div>
+              <div class="tcol-meta"><span>64 tok + log |G|</span><span>58.5 ms (Cube)</span></div>
+              <div class="teaser-canvas-wrap"><canvas id="tcan-tree" width="320" height="240" aria-label="Adaptive 64-region Tree wrist view with restored readout share"></canvas></div>
+              <div class="tcol-share">
+                <div class="tcol-share-top"><b style="color:var(--c-tree)">14.4%</b><span>2-task mean (0.91×)</span></div>
+                <div class="share-meter"><i style="width:72%"></i><span class="native-tick" style="left:79%"></span></div>
+              </div>
+              <div class="tcol-trials">
+                <span class="trial-chip ok"><span>Cube</span><b>45/50</b></span>
+                <span class="trial-chip ok"><span>Block</span><b>40/50</b></span>
+              </div>
+            </div>
+          </div>
+          <div class="film-panel-body" style="padding-top:4px">
+            <div class="stage-caption">
+              <span>Paper Figure 1: Visual shares average all 400 replayed physical inputs across both tasks (Cube 15.5 / 6.0 / 13.6 / 14.1%; Block 16.1 / 6.1 / 13.9 / 14.7%; see §04 for per-task diagnostics). Columns (b) and (c) feed identical 2×2 tokens, differing only in <code>+log 4</code>.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: Interactive Wrist Split-Wipe -->
+        <div id="panel-wrist" role="tabpanel" aria-labelledby="tab-wrist" hidden>
+          <div class="wipe-panel-body">
+            <div class="cover-frame" id="wrist-compare">
+              <img id="wrist-raw-img" src="media/wrist-input.png" width="640" height="480" alt="Wrist-camera photograph of the R1 Lite gripper holding a four-color cube">
+              <canvas id="wrist-regions" width="640" height="480" aria-hidden="true"></canvas>
+              <div class="frame-labels" aria-hidden="true"><span>Raw wrist camera (640×480)</span><span>Recorded Tree region means</span></div>
+              <span class="wipe-line" aria-hidden="true"><b>‹ ›</b></span>
+              <input id="reveal" aria-label="Drag to compare raw wrist photograph against recorded Tree region RGB means" type="range" min="0" max="100" value="58">
+            </div>
+            <div class="wipe-copy">
+              <h3>Adaptive granularity on the same grasp</h3>
+              <p>Drag across the recorded R1 Lite wrist frame to inspect how MOSAIC-VLA allocates its 64-region budget. Background table and padding merge into large <span class="math-inline">4×2</span> and <span class="math-inline">4×4</span> tiles, whereas cube faces and gripper jaws stay finely split to keep within-region distortion low.</p>
+              <p style="font-size:0.83rem;color:var(--muted)">Of the 64 regions covering the square-padded <span class="math-inline">16×16</span> ViT grid, 39 active regions partition all <span class="math-inline">640×480</span> camera pixels exactly once.</p>
+              <button id="animate-reveal" class="btn-sm primary" type="button" aria-pressed="false">Animate Sweep</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== 2-RAIL ARCHITECTURAL MONOGRAPH ======================== -->
+  <div class="monograph shell">
+    <!-- Left Sticky Contents Rail -->
+    <aside class="toc-rail" aria-label="Table of contents">
+      <div class="toc-heading">Contents</div>
+      <ul class="toc-list" id="toc-list">
+        <li><a href="#tldr" class="is-active"><span>00</span>Overview</a></li>
+        <li><a href="#dilution"><span>01</span>Readout Dilution</a></li>
+        <li><a href="#law"><span>02</span>Exact Mass Law</a></li>
+        <li><a href="#method"><span>03</span>Method &amp; Readout</a></li>
+        <li><a href="#robot"><span>04</span>Robot Arena</a></li>
+        <li><a href="#benchmarks"><span>05</span>LIBERO &amp; Pruners</a></li>
+        <li><a href="#robustness"><span>06</span>OOD &amp; Rollouts</a></li>
+        <li><a href="#resources"><span>07</span>Code &amp; Citation</a></li>
+      </ul>
+    </aside>
+
+    <!-- Unified Main Stream (All Figures, Tables & Dividers Share Exact Width) -->
+    <article class="article-col">
+
+      <!-- 00. Overview -->
+      <section id="tldr" class="story-sec">
+        <div class="sec-kicker">00 · Executive Summary</div>
+        <h2>Overview</h2>
+        <div class="prose-row">
+          <div>
+            <p class="prose">
+              Existing VLA token compressors focus on <em>which</em> visual features to retain—pruning low-saliency patches or pooling spatial neighborhoods—while overlooking how token merging alters cross-modal competition in attention.<span class="sn-ref">1</span> When <span class="math-inline">s<sub>G</sub></span> patches are pooled into one representative token, that region contributes a single attention key instead of <span class="math-inline">s<sub>G</sub></span> keys, shrinking its unnormalized softmax mass to <span class="math-inline">1 / s<sub>G</sub></span> against unchanged text and action tokens.
+            </p>
+          </div>
+          <aside class="sidenote">
+            <strong>1 · Evaluation Scope (88.8k + 400)</strong>
+            We evaluate frozen <b>π₀.₅</b> and <b>OpenVLA-OFT</b> across <b>72,000</b> LIBERO episodes (24k OFT + 32k π₀.₅ + 16k seed-13), <b>16,800</b> LIBERO-Plus OOD episodes, <b>1,600</b> readout-ablation episodes, and <b>400</b> paired R1 Lite robot trials.
+          </aside>
+        </div>
+        <div class="takeaways">
+          <div class="takeaways-label">Principal Findings</div>
+          <ul>
+            <li><strong>Readout dilution alone breaks closed-loop control:</strong> On 200 paired LIBERO conditions (states 0–4), keeping all 256 visual tokens per camera while scaling action-path visual share to uncorrected <span class="math-inline">B=16</span> levels cuts success from <b>99.0% → 53.0%</b> in π₀.₅ and <b>96.0% → 44.5%</b> in OpenVLA-OFT.</li>
+            <li><strong>Encoder-only size weighting cannot replace cross-modal readout bias:</strong> With in-encoder Tree merging at <span class="math-inline">B=16</span> in π₀.₅, ToMe-style bias inside the vision encoder yields <b>31.5%</b> vs. <b>30.5%</b> uncorrected, whereas biasing cross-modal readout paths reaches <b>74.5% (+44.0 pp)</b>; with post-encoder merging, count bias lifts Uniform <b>12.0% → 67.5%</b> and Tree reaches <b>77.0%</b>.</li>
+            <li><strong>Complementary roles on hardware &amp; full benchmarks:</strong> Across 100 paired R1 Lite trials per arm (<span class="math-inline">B=64</span>), Uniform succeeds <b>1/100</b>, Uniform+log|G| reaches <b>30/100</b>, and Tree+log|G| reaches <b>85/100</b> (vs. <b>81/100</b> Native) at <b>1.37×</b> faster queries; on the full 2,000-episode LIBERO benchmark, both count-corrected variants stay within <b>0.80 pp</b> of Native.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 01. Readout Dilution -->
+      <section id="dilution" class="story-sec">
+        <div class="sec-kicker">01 · Phenomenon &amp; Causal Isolation</div>
+        <h2>Readout Dilution in Closed-Loop Control</h2>
+        <div class="prose-row">
+          <div>
+            <p class="prose">
+              Suppose four visual patches and one nonvisual token share equal attention logits. Unmerged, the visual region receives <span class="math-inline">4 / (4+1) = 80%</span> of the attention weight. Pool those four patches into one ideal mean token with the exact same logit, and its share drops to <span class="math-inline">1 / (1+1) = 50%</span>—handing lost probability mass directly to language attention sinks and proprioceptive/action keys.<span class="sn-ref">2</span>
+            </p>
+            <p class="prose">
+              To verify that this cross-modal weight loss—not just feature blurring—causes manipulation failures, we run two symmetric closed-loop interventions on 200 paired LIBERO conditions (40 tasks × initial states 0–4) with visual representations held strictly fixed: scaling down Native’s visual share without removing any token crashes success by nearly half, whereas adding <span class="math-inline">+log s<sub>G</sub></span> to fixed <span class="math-inline">B=16</span> post-encoder Uniform tokens jumps success from <b>12.0% → 67.5%</b> in π₀.₅ and <b>6.5% → 47.0%</b> in OpenVLA-OFT.
+            </p>
+          </div>
+          <aside class="sidenote">
+            <strong>2 · Where Lost Attention Goes</strong>
+            Across 200 saved π₀.₅ observations at <i>B</i> = 64 (Table 16), the first language key acts as an attention sink holding <b>34.9%</b> of action-path attention. Uncorrected Uniform drops visual share from <b>31.7% → 17.2%</b>, while sink, text, and action keys absorb +4.5, +4.7, and +5.3 pp.
+          </aside>
+        </div>
+
+        <div class="fig-card">
+          <div class="fig-header">
+            <div>
+              <h3>Interactive Cross-Modal Competition &amp; Closed-Loop Dose–Response <span class="cohort-tag">200 paired conditions · states 0–4</span></h3>
+              <div class="fig-sub">Left: equal-logit softmax &amp; measured π₀.₅ key-type shares (<i>B</i> = 64). Right: closed-loop LIBERO success under controlled visual share γ.</div>
+            </div>
+            <div class="seg-tabs" role="group" aria-label="Select policy family for dose-response">
+              <button type="button" class="dose-model-btn" data-dmodel="pi05" aria-pressed="true">π₀.₅</button>
+              <button type="button" class="dose-model-btn" data-dmodel="oft" aria-pressed="false">OpenVLA-OFT</button>
+            </div>
+          </div>
+
+          <div class="dilution-grid">
+            <div class="sim-box">
+              <div class="sim-controls-row">
+                <span style="font-size:0.79rem;font-weight:550;color:var(--ink)">Merge factor <span class="math-inline">s<sub>G</sub></span></span>
+                <div class="seg-tabs" role="group" aria-label="Select merge group size">
+                  <button type="button" class="sg-btn" data-sg="2" aria-pressed="false">2× (B=128)</button>
+                  <button type="button" class="sg-btn" data-sg="4" aria-pressed="true">4× (B=64)</button>
+                  <button type="button" class="sg-btn" data-sg="8" aria-pressed="false">8× (B=32)</button>
+                  <button type="button" class="sg-btn" data-sg="16" aria-pressed="false">16× (B=16)</button>
+                </div>
+              </div>
+              <div class="sim-controls-row">
+                <div class="seg-tabs" role="group" aria-label="Select readout state">
+                  <button type="button" class="mass-state-btn" data-mstate="native" aria-pressed="false">Unmerged</button>
+                  <button type="button" class="mass-state-btn" data-mstate="merged" aria-pressed="true">Merged (no bias)</button>
+                  <button type="button" class="mass-state-btn" data-mstate="corrected" aria-pressed="false">Merged + log s_G</button>
+                </div>
+                <span id="toy-share-readout" style="font-size:0.82rem;font-weight:560;color:var(--c-fail)">Equal-logit share: 50.0%</span>
+              </div>
+
+              <div class="key-tokens-row" id="key-tokens-visual" aria-label="Active attention keys"></div>
+
+              <div class="stacked-bar-wrap">
+                <div style="display:flex;justify-content:space-between;gap:8px;font-size:0.75rem">
+                  <span style="color:var(--muted)">Measured π₀.₅ action-expert split (200 inputs, <i>B</i> = 64)</span>
+                  <span id="measured-share-tag" style="font-weight:560">Visual: 17.2% (−14.5 pp)</span>
+                </div>
+                <div class="stacked-bar" id="pi05-stacked-bar">
+                  <span class="sb-vis is-dim" style="width:17.2%">17.2%</span>
+                  <span class="sb-sink" style="width:39.4%">39.4%</span>
+                  <span class="sb-lang" style="width:13.5%">13.5%</span>
+                  <span class="sb-act" style="width:29.9%">29.9%</span>
+                </div>
+                <div class="sb-legend">
+                  <span><i style="background:var(--c-bias)"></i>Visual keys</span>
+                  <span><i style="background:#38414d"></i>1st language token (sink)</span>
+                  <span><i style="background:#6b7482"></i>Other text</span>
+                  <span><i style="background:#9aa2ae"></i>Action keys</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="padding:12px 16px 8px">
+              <svg id="svg-dose-response" viewBox="0 0 430 250" role="img" aria-label="Closed-loop LIBERO success versus controlled visual attention share"></svg>
+            </div>
+          </div>
+
+          <div class="fig-caption">
+            <strong>Figure 1 (Interactive · cf. Paper Fig. 3a,c &amp; Table 15).</strong> Even when all 256 camera tokens remain intact (dark slate curve; Native at γ = 1.0 achieves 99.0% in π₀.₅ and 96.0% in OpenVLA-OFT on this 200-condition counterfactual panel), steering visual share down to <span class="math-inline">γ ≈ 0.25×</span> reproduces the sharp closed-loop failure of uncorrected merging.
+          </div>
+        </div>
+      </section>
+
+      <!-- 02. Exact Attention-Mass Decomposition -->
+      <section id="law" class="story-sec">
+        <div class="sec-kicker">02 · Exact Log-Mass Identity</div>
+        <h2>Decomposing the Attention-Mass Deficit</h2>
+        <div class="prose-row">
+          <div>
+            <p class="prose">
+              For any query <span class="math-inline">q</span> in an attention layer reading visual tokens, let <span class="math-inline">ℓ<sub>i</sub></span> denote its logits on members <span class="math-inline">i ∈ G</span> with mean <span class="math-inline">ℓ̄<sub>G</sub></span>, unnormalized mass <span class="math-inline">Z<sub>G</sub> = ∑<sub>i∈G</sub> e<sup>ℓ<sub>i</sub></sup></span>, and representative logit <span class="math-inline">ℓ̃<sub>G</sub> = ℓ̄<sub>G</sub> + d<sub>G</sub></span>. An exact algebraic identity separates the region’s log-mass loss into two distinct mechanisms:<span class="sn-ref">3</span>
+            </p>
+          </div>
+          <aside class="sidenote">
+            <strong>3 · Forward-Pass Diagnostics</strong>
+            Measured across 200 saved initial LIBERO observations per policy family over <span class="math-inline">B ∈ {16, 32, 64, 128}</span>, comparing Uniform, Tree, and exact fixed-tree dynamic programming (DP).
+          </aside>
+        </div>
+
+        <div class="eq-card">
+          <div class="eq-formula">
+            log <i>Z<sub>G</sub></i> − <i>ℓ̃<sub>G</sub></i> &nbsp;=&nbsp;
+            <span class="eq-term-count">log <i>s<sub>G</sub></i></span> &nbsp;+&nbsp;
+            <span class="eq-term-res"><i>J<sub>G</sub></i>(<i>q</i>) − <i>d<sub>G</sub></i>(<i>q</i>)</span>
+          </div>
+          <div class="eq-pills">
+            <span><b style="color:var(--c-bias)">log s_G</b> — Query-independent key-count deficit (known as soon as partition forms)</span>
+            <span><b style="color:var(--c-tree)">J_G(q) − d_G(q)</b> — Representation-dependent dispersion &amp; key-offset residual</span>
+          </div>
+        </div>
+
+        <p class="prose">
+          Across <span class="math-inline">B ∈ {16, 32, 64, 128}</span>, uncorrected visual log-odds shifts in full policy forward passes track <span class="math-inline">−log s<sub>G</sub></span> with fitted slope <b>1.04</b> in π₀.₅. Adding the parameter-free count bias <span class="math-inline">+log s<sub>G</sub></span> removes <b>81–89%</b> of this deficit in π₀.₅ and <b>80–82%</b> in OpenVLA-OFT, while variance-reducing Tree partitioning shrinks the remaining residual magnitude by an additional <b>36%</b> (41% under exact dynamic programming).
+        </p>
+
+        <div class="fig-card">
+          <div class="fig-header">
+            <div>
+              <h3>Visual Log-Odds Shift vs. <span class="math-inline">−log s<sub>G</sub></span> &amp; Residual Reduction <span class="cohort-tag">200 saved observations / model</span></h3>
+              <div class="fig-sub">Measured forward-pass log-odds across budgets <i>B</i> = 16, 32, 64, 128</div>
+            </div>
+            <div class="seg-tabs" role="group" aria-label="Select model for log-odds law">
+              <button type="button" class="law-model-btn" data-lmodel="both" aria-pressed="true">Both Families</button>
+              <button type="button" class="law-model-btn" data-lmodel="pi05" aria-pressed="false">π₀.₅ Only</button>
+              <button type="button" class="law-model-btn" data-lmodel="oft" aria-pressed="false">OpenVLA-OFT Only</button>
+            </div>
+          </div>
+          <div style="padding:12px 16px 8px">
+            <svg id="svg-mass-law" viewBox="0 0 680 245" role="img" aria-label="Visual log-odds shift tracking negative log group size and residual reduction under Tree and DP"></svg>
+          </div>
+          <div class="fig-caption">
+            <strong>Figure 2 (Interactive · cf. Paper Fig. 3b).</strong> Dashed diagonal shows the zero-parameter theoretical prediction <span class="math-inline">Δ = −log s<sub>G</sub></span>. Right panel compares remaining residual <span class="math-inline">|Δ|</span> at <span class="math-inline">B = 64</span> in π₀.₅ across Uniform+L (0.29), Tree+L (0.19, −36%), and exact fixed-tree DP+L (0.17, −41%).
+          </div>
+        </div>
+      </section>
+
+      <!-- 03. MOSAIC-VLA Method & Dual Readout Paths -->
+      <section id="method" class="story-sec">
+        <div class="sec-kicker">03 · Method &amp; Architectural Placement</div>
+        <h2>MOSAIC-VLA: Cross-Modal Readout Bias &amp; Ward-Gain Tree</h2>
+        <div class="prose-row">
+          <div>
+            <p class="prose">
+              Where must <span class="math-inline">+log s<sub>G</sub></span> enter a VLA? Inside a vision encoder (e.g., SigLIP’s 27 layers), <em>all</em> keys are visual, so ToMe-style proportional attention only reweights patches among themselves without supplying the missing <span class="math-inline">log s<sub>G</sub></span> offset when downstream policy layers weigh vision against text and action tokens.<span class="sn-ref">4</span> In π₀.₅, visual keys compete with nonvisual keys along <b>two readout paths</b>: the 18-layer bidirectional language prefix and the 18-layer flow-matching action expert across all 10 denoising steps.
+            </p>
+          </div>
+          <aside class="sidenote">
+            <strong>4 · Exactness &amp; Overhead</strong>
+            <b>Proposition 1:</b> When members share one key/value, adding <code>+log s_G</code> exactly reproduces unmerged attention outputs. On RTX 5090, Uniform packing takes <b>0.05 ms</b>, Tree splitting takes <b>1.25–1.35 ms</b>, and mask construction takes <b>0.12 ms</b>.
+          </aside>
+        </div>
+
+        <!-- Interactive Dual Readout Path Explorer -->
+        <div class="fig-card">
+          <div class="fig-header">
+            <div>
+              <h3>Where Count Correction Matters: Two Readout Ablations in π₀.₅ (<i>B</i> = 16) <span class="cohort-tag">200 paired conditions / arm</span></h3>
+              <div class="fig-sub">Separating (A) post-encoder Uniform route ablation (<code>readout_routes</code>) and (B) in-encoder SigLIP L26 Tree placement ablation (<code>readout_placement</code>)</div>
+            </div>
+          </div>
+
+          <div class="paths-layout">
+            <svg id="svg-readout-arch" viewBox="0 0 470 245" role="img" aria-label="pi0.5 architecture showing SigLIP vision encoder, LLM prefix readout, and 10-step flow action expert readout"></svg>
+            <div class="route-btns" role="group" aria-label="Bias placement ablations">
+              <div class="route-group-label">A · Post-Encoder Uniform Merging (B = 16 · Table 18)</div>
+              <button type="button" class="route-btn" data-route="none" aria-pressed="false">
+                <span><b>No bias (Post-enc. Uniform)</b><br><small style="color:var(--muted)">Severe dilution across prefix &amp; expert</small></span>
+                <span class="route-sr" style="color:var(--c-uniform)">12.0%</span>
+              </button>
+              <button type="button" class="route-btn" data-route="prefix_only" aria-pressed="false">
+                <span><b>LLM Prefix only (PACT style)</b><br><small style="color:var(--muted)">+20.5 pp · leaves 10-step expert diluted</small></span>
+                <span class="route-sr">32.5%</span>
+              </button>
+              <button type="button" class="route-btn" data-route="expert_only" aria-pressed="false">
+                <span><b>Action Expert only (18L × 10τ)</b><br><small style="color:var(--muted)">+26.0 pp · prefix stays uncalibrated</small></span>
+                <span class="route-sr">38.0%</span>
+              </button>
+              <button type="button" class="route-btn" data-route="both_unif" aria-pressed="false">
+                <span><b style="color:var(--c-bias)">Both Readout Paths (Post-enc. Uniform + log|G|)</b><br><small style="color:var(--muted)">+55.5 pp vs. 12.0% (Post-enc. Tree + log|G| reaches 77.0%, Table 2)</small></span>
+                <span class="route-sr" style="color:var(--c-bias)">67.5%</span>
+              </button>
+              <div class="route-group-label">B · In-Encoder Tree Merging before SigLIP L26 (B = 16 · Table 19)</div>
+              <button type="button" class="route-btn" data-route="enc_none" aria-pressed="false">
+                <span><b>No bias (In-enc. Tree baseline)</b><br><small style="color:var(--muted)">Merges inside SigLIP before L26 without count bias</small></span>
+                <span class="route-sr" style="color:var(--c-uniform)">30.5%</span>
+              </button>
+              <button type="button" class="route-btn" data-route="enc_only" aria-pressed="false">
+                <span><b>Vision Encoder only (ToMe style)</b><br><small style="color:var(--muted)">SigLIP L26–27 bias only (+1.0 pp vs. 30.5% baseline)</small></span>
+                <span class="route-sr" style="color:var(--c-uniform)">31.5%</span>
+              </button>
+              <button type="button" class="route-btn" data-route="tree_readout" aria-pressed="true">
+                <span><b style="color:var(--c-tree)">Both Readout Paths (In-enc. Tree + log|G|)</b><br><small style="color:var(--muted)">+44.0 pp vs. 30.5% ([31.0, 57.0] CI; adding encoder bias gives 73.0%)</small></span>
+                <span class="route-sr" style="color:var(--c-tree)">74.5%</span>
+              </button>
+            </div>
+          </div>
+          <div class="fig-caption">
+            <strong>Figure 3 (Interactive · cf. Paper Fig. 4a, Tables 18–19).</strong> Notice the distinct physical merge sites: Panel A pools post-encoder tokens (Uniform: 12.0% → 67.5%; Tree: 77.0% in Table 2), whereas Panel B merges inside SigLIP before layer 26 (30.5% uncorrected → 31.5% encoder-only → 74.5% readout-corrected).
+          </div>
+        </div>
+
+        <p class="prose" style="margin-top:24px">
+          To minimize the remaining dispersion residual <span class="math-inline">J<sub>G</sub>(q)</span> (Proposition 2), MOSAIC-VLA recursively bisects the <span class="math-inline">16×16</span> grid along longer sides into a binary spatial hierarchy <span class="math-inline">𝒯</span>, ranking internal splits in <span class="math-inline">O(ND + N log N)</span> time by Ward’s variance reduction <span class="math-inline">ΔE(G) = (|G<sub>L</sub>||G<sub>R</sub>| / |G|) ‖μ<sub>G<sub>L</sub></sub> − μ<sub>G<sub>R</sub></sub>‖₂²</span> with look-ahead priority <span class="math-inline">P(G) = ΔE(G) + max{P(G<sub>L</sub>), P(G<sub>R</sub>)}</span>. Each representative keeps its top-left source patch position, and Tree falls back to Uniform if distortion is not strictly reduced.
+        </p>
+
+        <!-- Dual-Camera Partition + Recorded Action Chunk Explorer -->
+        <div class="fig-card">
+          <div class="fig-header">
+            <div>
+              <h3>Recorded LIBERO Spatial Partition &amp; 8-Step Action-Chunk Recovery <span class="cohort-tag">OpenVLA-OFT · B = 64</span></h3>
+              <div class="fig-sub">LIBERO-Spatial task 0, initial state 0: “pick up the black bowl between the plate and the ramekin and place it on the plate”</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <div class="seg-tabs" role="group" aria-label="Partition strategy">
+                <button type="button" data-mode="native" aria-pressed="false">Native (256)</button>
+                <button type="button" data-mode="uniform" aria-pressed="false">Uniform (64)</button>
+                <button type="button" data-mode="tree" aria-pressed="true">Tree (64)</button>
+              </div>
+              <div class="seg-tabs" role="group" aria-label="Camera view">
+                <button type="button" class="cam-btn" data-cam="front" aria-pressed="true">Front View</button>
+                <button type="button" class="cam-btn" data-cam="wrist" aria-pressed="false">Wrist View</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="explorer-grid">
+            <div class="obs-stage">
+              <div class="observation">
+                <img id="obs-image" src="media/libero-front.png" width="224" height="224" alt="Recorded LIBERO front-camera observation">
+                <canvas id="grid" width="512" height="512" aria-hidden="true"></canvas>
+              </div>
+              <div class="obs-metrics">
+                <div class="obs-stat"><b id="region-count">64</b><small>Visual keys</small></div>
+                <div class="obs-stat"><b id="fine-count" style="color:var(--c-tree)">21</b><small>Refined ≤2-patch cells</small></div>
+                <div class="obs-stat"><b id="max-size" style="color:var(--ink)">8</b><small>Max patches / region</small></div>
+              </div>
+            </div>
+
+            <div>
+              <svg id="svg-action-chunk" viewBox="0 0 380 230" role="img" aria-label="Predicted 8-step translation commands dx, dy, dz comparing Native, Tree without bias, and MOSAIC-VLA"></svg>
+            </div>
+          </div>
+          <div class="fig-caption">
+            <strong>Figure 4 (Interactive · cf. Paper Fig. 2 &amp; Fig. 10).</strong> Left: recorded partition outlines color-coded by region granularity (terracotta: fine 1–2 patch cells on bowls/gripper; slate: coarse 4–8 patch background cells). Right: actual predicted 8-step translation trajectories (<span class="math-inline">Δx, Δy, Δz</span>) on the same request—adding <span class="math-inline">+log s<sub>G</sub></span> snaps Tree’s trajectory back onto Native.
+          </div>
+        </div>
+      </section>
+
+      <!-- 04. Physical Robot Arena -->
+      <section id="robot" class="story-sec">
+        <div class="sec-kicker">04 · Embodied Hardware Validation (400 Paired Trials)</div>
+        <h2>Physical Robot Arena: Synchronized 4-Arm Comparison</h2>
+        <div class="prose-row">
+          <div>
+            <p class="prose">
+              We deploy a frozen LoRA-fine-tuned two-camera π₀.₅ policy on a physical <b>Galaxea R1 Lite</b> manipulator across two tasks—<em>Cube into Basket</em> (40 s horizon) and precision <em>Block onto Box</em> (67 s horizon)—evaluating all four configurations once per block across <b>50 randomized paired blocks per task</b> (25 at Start A, 25 at Start B; 400 total trials).<span class="sn-ref">5</span> Compare all four arms simultaneously on the exact same physical block below.
+            </p>
+          </div>
+          <aside class="sidenote">
+            <strong>5 · Paired McNemar Tests</strong>
+            On <i>Cube into Basket</i>, Uniform+L beats Uniform <b>29:0</b> (<i>p</i> &lt; 0.0001) and Tree+L beats Uniform+L <b>17:2</b> (<i>p</i> = 0.002). On <i>Block onto Box</i>, Tree+L wins <b>40:0</b> discordant pairs over Uniform+L (<i>p</i> &lt; 0.0001).
+          </aside>
+        </div>
+
+        <div class="fig-card">
+          <div class="arena-toolbar">
+            <div class="seg-tabs" role="group" aria-label="Select physical robot task">
+              <button type="button" class="rtask-btn" data-rtask="cube_into_basket" aria-pressed="true">Task 1: Cube into Basket (45/50 vs. 1/50)</button>
+              <button type="button" class="rtask-btn" data-rtask="block_onto_box" aria-pressed="false">Task 2: Block onto Box (40/50 vs. 0/50)</button>
+            </div>
+            <div class="arena-controls">
+              <button type="button" id="sync-play-all" class="btn-sm primary">▶ Play &amp; Sync All 4</button>
+              <button type="button" id="sync-restart" class="btn-sm">↺ Restart</button>
+              <button type="button" id="sync-speed" class="btn-sm" data-rate="1">Speed: 1×</button>
+            </div>
+          </div>
+
+          <!-- 2x2 Synchronized Video Grid -->
+          <div class="quad-videos" id="quad-videos">
+            <div class="trial-card" data-arm-card="uniform_64">
+              <div class="tc-head">
+                <span class="tc-title">Uniform (64 tok/view · no bias)</span>
+                <span class="status-pill fail" id="pill-u64">1 / 50 (2%)</span>
+              </div>
+              <div class="tc-cams"><span>Front camera</span><span>Wrist camera (4× replay)</span></div>
+              <video id="vid-u64" muted playsinline controls preload="metadata" poster="media/cube_into_basket-uniform_64.webp" src="media/cube_into_basket-uniform_64.mp4"></video>
+              <div class="tc-foot">
+                <div class="tc-metrics"><span id="met-u64">Share: 6.0% · Joint RMSE: 0.057 rad · 59.5 ms</span></div>
+                <span id="desc-u64">Readout share drops to 0.38× Native; arm drifts or fails to release over basket.</span>
+              </div>
+            </div>
+
+            <div class="trial-card is-bias" data-arm-card="uniform_64_log">
+              <div class="tc-head">
+                <span class="tc-title">Uniform + log |G| (Bias only)</span>
+                <span class="status-pill ok" id="pill-u64log">30 / 50 (60%)</span>
+              </div>
+              <div class="tc-cams"><span>Front camera</span><span>Wrist camera (4× replay)</span></div>
+              <video id="vid-u64log" muted playsinline controls preload="metadata" poster="media/cube_into_basket-uniform_64_log.webp" src="media/cube_into_basket-uniform_64_log.mp4"></video>
+              <div class="tc-foot">
+                <div class="tc-metrics"><span id="met-u64log">Share: 13.6% · Joint RMSE: 0.038 rad (−33%) · 58.5 ms</span></div>
+                <span id="desc-u64log">Count bias alone restores visual share and wins 29:0 discordant pairs over Uniform.</span>
+              </div>
+            </div>
+
+            <div class="trial-card is-ours" data-arm-card="tree_64_log">
+              <div class="tc-head">
+                <span class="tc-title">Tree + log |G| (MOSAIC-VLA)</span>
+                <span class="status-pill ok" id="pill-tree">45 / 50 (90%)</span>
+              </div>
+              <div class="tc-cams"><span>Front camera</span><span>Wrist camera (4× replay)</span></div>
+              <video id="vid-tree" muted playsinline controls preload="metadata" poster="media/cube_into_basket-tree_64_log.webp" src="media/cube_into_basket-tree_64_log.mp4"></video>
+              <div class="tc-foot">
+                <div class="tc-metrics"><span id="met-tree">Share: 14.1% · Joint RMSE: 0.034 rad (−40%) · 58.5 ms (1.37×)</span></div>
+                <span id="desc-tree">Adaptive partition + count bias matches Native 45/50 at 1.37× faster request speed.</span>
+              </div>
+            </div>
+
+            <div class="trial-card" data-arm-card="native">
+              <div class="tc-head">
+                <span class="tc-title">Native (256 tok/view · Uncompressed)</span>
+                <span class="status-pill ok" id="pill-native">45 / 50 (90%)</span>
+              </div>
+              <div class="tc-cams"><span>Front camera</span><span>Wrist camera (4× replay)</span></div>
+              <video id="vid-native" muted playsinline controls preload="metadata" poster="media/cube_into_basket-native.webp" src="media/cube_into_basket-native.mp4"></video>
+              <div class="tc-foot">
+                <div class="tc-metrics"><span id="met-native">Share: 15.5% · 256 tok/view (512 total) · 80.3 ms</span></div>
+                <span id="desc-native">Uncompressed 256-token/camera reference rollout on the same paired block (Pos A).</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive 50-Block Paired Outcome Barcode -->
+          <div class="barcode-box">
+            <div class="barcode-header">
+              <strong>50-Block Paired Outcome Matrix (<span id="bc-task-name">Cube into Basket</span> · Pos A: 1–25, Pos B: 26–50)</strong>
+              <span id="bc-hover-info" style="color:var(--muted)">Hover any block #1–#50 to inspect paired outcomes</span>
+            </div>
+            <div class="barcode-rows" id="barcode-rows"></div>
+          </div>
+
+          <!-- Wrist-Camera Grasp Contact Strip & Replay RMSE -->
+          <div class="grasp-strip">
+            <figure class="grasp-shot">
+              <img src="media/grasp-u64.webp" width="480" height="360" alt="Uniform 64 wrist view showing open jaws missing orange block">
+              <figcaption><b>Uniform (0/50 Block)</b>Open jaws · fails to close on block</figcaption>
+            </figure>
+            <figure class="grasp-shot">
+              <img src="media/grasp-u64log.webp" width="480" height="360" alt="Uniform plus log G wrist view pinching short in front of orange block">
+              <figcaption><b style="color:var(--c-bias)">Uniform + log|G| (0/50)</b>Pinches short · 2×2 blur shifts edge</figcaption>
+            </figure>
+            <figure class="grasp-shot is-ours">
+              <img src="media/grasp-tree.webp" width="480" height="360" alt="Tree plus log G wrist view executing centered grasp on orange block">
+              <figcaption><b style="color:var(--c-tree)">Tree + log|G| (40/50)</b>Centered grasp · beats Native (36/50)</figcaption>
+            </figure>
+            <div class="grasp-diag">
+              <svg id="svg-robot-rmse" viewBox="0 0 265 170" role="img" aria-label="Saved-input real-robot joint-command RMSE reduction"></svg>
+            </div>
+          </div>
+
+          <div class="fig-caption">
+            <strong>Figure 5 (Interactive · cf. Paper Fig. 6 &amp; Tables 28–29).</strong> Per-task replay diagnostics use 200 saved inputs per task (averaging Cube’s 15.5 / 6.0 / 13.6 / 14.1% and Block’s 16.1 / 6.1 / 13.9 / 14.7% gives the 15.8 / 6.0 / 13.7 / 14.4% two-task mean in Fig. 1). On tighter-clearance <em>Block onto Box</em>, 2×2 pooling blurs block edges (0/50), whereas adaptive Tree splitting reaches 40/50.
+          </div>
+        </div>
+      </section>
+
+      <!-- 05. Simulation Benchmarks & Public VLA Pruners -->
+      <section id="benchmarks" class="story-sec">
+        <div class="sec-kicker">05 · 72,000-Episode LIBERO Suite &amp; Pruner Comparison</div>
+        <h2>Full LIBERO Benchmark &amp; 200-Condition Pruner Comparison</h2>
+        <div class="prose-row">
+          <div>
+            <p class="prose">
+              On the full 4-suite LIBERO benchmark (500 episodes/suite × 4 suites = <b>2,000 episodes per configuration</b>, states 0–49, replicated across seeds 7 and 13), adding <span class="math-inline">+log |G|</span> at <span class="math-inline">B = 64</span> (75% fewer visual tokens) lifts Uniform from <b>92.05% → 96.65%</b> in OpenVLA-OFT (99.4% of Native’s 97.25%) and from <b>94.80% → 96.50%</b> in π₀.₅ (99.6% of Native’s 96.85%), while <b>Tree + log|G|</b> reaches <b>96.45%</b> (99.2% of Native, −0.80 pp) and <b>96.80%</b> (99.9% of Native, −0.05 pp) at <b>1.79–1.83×</b> and <b>1.69×</b> faster requests.<span class="sn-ref">6</span>
+            </p>
+            <p class="prose">
+              Separately, on the <b>200 shared conditions</b> (40 tasks × initial states 0–4; Native = 98.0% on OpenVLA-OFT) used for public token-pruner and merging-rule comparisons, Tree + log|G| achieves the highest compressed success at both 64 and 128 total tokens (<b>95.0%</b> and <b>97.5%</b>) while running 16–24% faster than SAFE-Pruner and VLA-Pruner.
+            </p>
+          </div>
+          <aside class="sidenote">
+            <strong>6 · Tolerance-Constrained Budget</strong>
+            Selected on states 0–4 (200 cond.) and evaluated on disjoint held-out states 5–24 (800 cond./model) at δ = 5 pp: uses just <b>48 tokens/cam</b> in π₀.₅ and <b>40 tokens/cam</b> in OpenVLA-OFT (25% and 37.5% below <i>B</i> = 64).
+          </aside>
+        </div>
+
+        <!-- Primary Table First: Full 2,000-Episode Benchmark + Tabbed 200-Cond Panels -->
+        <div class="fig-card">
+          <div class="fig-header">
+            <div>
+              <h3 id="bench-table-title">Full LIBERO Benchmark at <i>B</i> = 64 (2,000 Episodes / Row · States 0–49)</h3>
+              <div class="fig-sub" id="bench-table-sub">500 episodes per suite (Spatial, Object, Goal, Long) · Execution seed 7 · Replay request latency &amp; dense-equivalent TFLOPs</div>
+            </div>
+            <div class="seg-tabs" role="tablist" aria-label="Benchmark table views">
+              <button type="button" class="btab-btn" data-btab="full" aria-selected="true">Full LIBERO (2,000 ep.)</button>
+              <button type="button" class="btab-btn" data-btab="pruners" aria-selected="false">vs. Pruners (200 cond.)</button>
+              <button type="button" class="btab-btn" data-btab="tome" aria-selected="false">Merging Rules (200 cond.)</button>
+            </div>
+          </div>
+          <div class="table-scroll" id="bench-table-container"></div>
+        </div>
+
+        <!-- Secondary Figure: 200-Condition Pareto Frontier & Budget Sweep -->
+        <div class="fig-card">
+          <div class="fig-header">
+            <div>
+              <h3>Success–Latency Pareto Frontier &amp; Budget Scaling on OpenVLA-OFT <span class="cohort-tag">200 shared conditions · states 0–4</span></h3>
+              <div class="fig-sub">Matches Table 1b &amp; Table 2 cohort (Native = 98.0% at 85.99 ms) · Fixed per-query budgets without full-token fallback</div>
+            </div>
+          </div>
+          <div class="pareto-grid">
+            <svg id="svg-pareto" viewBox="0 0 410 245" role="img" aria-label="Success versus request latency Pareto frontier on OpenVLA-OFT"></svg>
+            <svg id="svg-budget-curve" viewBox="0 0 360 245" role="img" aria-label="Success versus visual tokens per camera B from 16 to 128"></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06. Out-of-Distribution Perturbations & Long-Horizon Case Study -->
+      <section id="robustness" class="story-sec">
+        <div class="sec-kicker">06 · 16,800 Perturbation Rollouts &amp; Long-Horizon Control</div>
+        <h2>LIBERO-Plus Robustness &amp; Paired Long-Horizon Rollout</h2>
+        <div class="prose-row">
+          <div>
+            <p class="prose">
+              Under 1,120 out-of-distribution perturbation conditions per cell across seven shift categories in <b>LIBERO-Plus</b>, adding <span class="math-inline">+log s<sub>G</sub></span> lifts both partitions by <b>+38–40 pp</b> at <span class="math-inline">B = 16</span> and <b>+15–19 pp</b> at <span class="math-inline">B = 32</span>.<span class="sn-ref">7</span> With count correction applied, Tree+log|G| outperforms Uniform+log|G| across six of seven categories—gaining <b>+10.0 to +10.6 pp</b> under layout, background-texture, and camera-viewpoint shifts where task-relevant objects move off uniform grid centers.
+            </p>
+          </div>
+          <aside class="sidenote">
+            <strong>7 · LIBERO-Plus Matrix (16.8k)</strong>
+            Evaluates 5 configurations (Native, Uniform, Uniform+L, Tree, Tree+L) × 1,120 paired conditions = 5,600 episodes at each of <i>B</i> = 16, 32, and 64 (16,800 total episodes).
+          </aside>
+        </div>
+
+        <div class="fig-card">
+          <div class="fig-header">
+            <div>
+              <h3>LIBERO-Plus Robustness Across 7 Perturbation Categories (π₀.₅) <span class="cohort-tag">1,120 paired conditions / arm</span></h3>
+              <div class="fig-sub">Category breakdown at <i>B</i> = 16 (160 conditions/category) &amp; full sweep across <i>B</i> = 16, 32, 64</div>
+            </div>
+            <div class="seg-tabs" role="group" aria-label="LIBERO-Plus view">
+              <button type="button" class="pview-btn" data-pview="cats" aria-pressed="true">By Category (B = 16)</button>
+              <button type="button" class="pview-btn" data-pview="budgets" aria-pressed="false">Across Budgets (B = 16, 32, 64)</button>
+            </div>
+          </div>
+          <div style="padding:12px 16px 8px">
+            <svg id="svg-perturbations" viewBox="0 0 740 235" role="img" aria-label="LIBERO-Plus perturbation success comparison"></svg>
+          </div>
+        </div>
+
+        <p class="prose" style="margin-top:24px">
+          Why does count correction gain the most on long-horizon manipulation (<b>+10.6 pp</b> on LIBERO-Long in OpenVLA-OFT)? In multi-stage tasks, even mild readout dilution prevents clean state transitions such as opening the gripper after placing the first object. Watch the paired rollout below: from the exact same initial state, uncorrected Uniform grasps the alphabet soup (span ≈ 0.062 m) but fails to release it until step 407 and times out, whereas adding <span class="math-inline">+log |G|</span> opens the jaws cleanly at <b>step 167</b> (span ≈ 0.080 m) and places both items in the basket by <b>step 300</b>.
+        </p>
+
+        <div class="fig-card">
+          <div class="fig-header">
+            <div>
+              <h3>Same Initial State, Different Readout: LIBERO-Long Rollout &amp; Gripper Trace <span class="cohort-tag">π₀.₅ · B = 64</span></h3>
+              <div class="fig-sub">LIBERO-Long task: “put both the alphabet soup and the tomato sauce in the basket”</div>
+            </div>
+            <button type="button" id="replay-long-btn" class="btn-sm primary">▶ Play Paired Rollout</button>
+          </div>
+          <div class="long-rollout-grid">
+            <div class="paired-sim-wrap">
+              <div class="paired-sim-labels">
+                <span>Uniform (no bias) · Fails (timeout)</span>
+                <span>Uniform + log|G| · Succeeds (step 300)</span>
+              </div>
+              <video id="libero-long-vid" muted loop playsinline controls preload="metadata" poster="media/libero-long-paired.webp" src="media/libero-long-paired.mp4"></video>
+            </div>
+            <div>
+              <svg id="svg-gripper-trace" viewBox="0 0 360 220" role="img" aria-label="Gripper opening span over 500 rollout steps comparing Uniform failure versus count-corrected success"></svg>
+            </div>
+          </div>
+          <div class="fig-caption">
+            <strong>Figure 6 (Interactive · cf. Paper Fig. 9).</strong> Recorded two-finger gripper span (m) over rollout steps with live video playhead. Dual-path count correction wins 9 of 13 discordant conditions across all four suites (3 of 4 in LIBERO-Long).
+          </div>
+        </div>
+      </section>
+
+      <!-- 07. Code, Data & Citation -->
+      <section id="resources" class="story-sec">
+        <div class="sec-kicker">07 · Code, Data &amp; Citation</div>
+        <h2>Drop-In PyTorch Package, Evaluation Ledger &amp; Citation</h2>
+        <p class="prose">
+          MOSAIC-VLA requires zero fine-tuning and integrates into frozen VLA inference in a few lines of PyTorch: pack each camera’s projected grid with <code>TreeSpatialPacker</code> and add the resulting log region sizes to the attention mask along every cross-modal readout layer. Full table pairing rules are documented in the <a href="dataset.html" style="color:var(--c-bias);text-decoration:underline;text-underline-offset:3px">evaluation data guide</a>. The GitHub repository carries the code release notice.
+        </p>
+
+        <div class="code-card">
+          <div class="code-bar">
+            <span>Python · Spatial packing &amp; readout count mask (<code>mosaic_vla</code>)</span>
+            <button type="button" class="copy-btn" data-copy-target="quickstart-code">Copy code</button>
+          </div>
+          <pre id="quickstart-code"><code><span class="kw">import</span> torch
+<span class="kw">from</span> mosaic_vla <span class="kw">import</span> TreeSpatialPacker, add_area_to_mask
+
+<span class="cm"># One 16 × 16 camera grid, two text keys before it and one action key after.</span>
+features = torch.<span class="fn">randn</span>(1, 256, 32, generator=torch.<span class="fn">Generator</span>().<span class="fn">manual_seed</span>(42))
+plan = <span class="fn">TreeSpatialPacker</span>(16, 16, 64, mode=<span class="st">"adaptive"</span>).<span class="fn">pack</span>(features)
+key_bias = torch.<span class="fn">cat</span>((torch.<span class="fn">zeros</span>(1, 2), plan.sizes.<span class="fn">float</span>().<span class="fn">log</span>()), dim=1)
+mask = torch.<span class="fn">zeros</span>(1, 1, 1, 67)
+mask[..., 0] = -torch.inf
+readout_mask = <span class="fn">add_area_to_mask</span>(mask, key_bias)
+<span class="kw">assert</span> readout_mask.shape[-1] == 67 <span class="kw">and</span> readout_mask[..., -1].<span class="fn">item</span>() == 0</code></pre>
+        </div>
+
+        <div class="resource-cards">
+          <a class="res-card" href="downloads/MOSAIC-VLA.pdf">
+            <div>
+              <strong>Paper &amp; Supplementary Material</strong>
+              <small>26-page single-column PDF · proofs, 29 tables &amp; protocols</small>
+            </div>
+            <span class="res-tag">PDF</span>
+          </a>
+          <a class="res-card" href="https://github.com/CosmicBulb/mosaic-vla" data-publication="github">
+            <div>
+              <strong>GitHub Repository (mosaic-vla)</strong>
+              <small><code>TreeSpatialPacker</code>, readout mask helpers &amp; unit tests</small>
+            </div>
+            <span class="res-tag">Release pending</span>
+          </a>
+          <a class="res-card" href="https://huggingface.co/datasets/CosmicBulb/MOSAIC-VLA-evaluation" data-publication="huggingface">
+            <div>
+              <strong>Hugging Face Evaluation Dataset</strong>
+              <small>88,800 LIBERO / LIBERO-Plus episodes, 400 R1 Lite trials &amp; timings</small>
+            </div>
+            <span class="res-tag">Release pending</span>
+          </a>
+          <a class="res-card" href="media/research-film.mp4" download="MOSAIC-VLA_arxiv_video.mp4">
+            <div>
+              <strong>Narrated Research Film</strong>
+              <small>2 min 06 s · 1080p MP4 with English captions</small>
+            </div>
+            <span class="res-tag">MP4</span>
+          </a>
+        </div>
+
+        <div class="bib-card" id="bibtex-card">
+          <div class="bib-bar">
+            <span>BibTeX Citation</span>
+            <button type="button" class="copy-btn" data-copy-target="bibtex-text">Copy BibTeX</button>
+          </div>
+          <pre id="bibtex-text">@misc{zhou2026mosaicvla,
+  title  = {{MOSAIC-VLA}: Merged Visual Tokens Need Their Weight Back},
+  author = {Zhou, Jinghao and Tan, Qichen and Zhang, Xiaojie and
+            Liu, Ziyi and Xu, Jiajie and Huang, He and
+            Gao, Xing and Zhang, Min and Li, Zhijun},
+  year   = {2026},
+  eprint = {2611.40787},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.RO},
+  url = {https://arxiv.org/abs/2611.40787}
+}</pre>
+        </div>
+      </section>
+
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer shell">
+  <span><strong>MOSAIC-VLA</strong> · Harbin Institute of Technology, Soochow University, Xiamen University &amp; Jushi Intelligence</span>
+  <span><a href="#main">Back to top ↑</a></span>
+</footer>
+</body>
+</html>
